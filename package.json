@@ -1,0 +1,23 @@
+{
+  "name": "games-hub",
+  "version": "1.0.0",
+  "description": "🎮 极致游戏中心 - 30+经典H5游戏平台",
+  "main": "index.html",
+  "scripts": {
+    "dev": "npx serve . -p 8000",
+    "start": "npx serve . -p 8000",
+    "deploy": "vercel",
+    "deploy:prod": "vercel --prod"
+  },
+  "keywords": [
+    "games",
+    "html5",
+    "javascript",
+    "gaming",
+    "arcade"
+  ],
+  "author": "Tina",
+  "license": "MIT",
+  "devDependencies": {},
+  "dependencies": {}
+}

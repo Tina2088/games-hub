@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 Tina游戏平台 | Tina's Game Hub</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <!-- Vanta.js Birds -->
+    <script src="https://cdn.jsdelivr.net/npm/vanta@latest/dist/vanta.birds.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Vanta背景容器 */
+        #vanta-bg {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+
+        /* 霓虹渐变标题 */
+        .neon-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(2rem, 8vw, 5rem);
+            font-weight: 900;
+            text-align: center;
+            background: linear-gradient(
+                45deg,
+                #ff00ff,
+                #00ffff,
+                #ff00ff,
+                #00ffff
+            );
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradient-shift 3s ease infinite, glow-pulse 2s ease-in-out infinite;
+            text-shadow: 0 0 30px rgba(255, 0, 255, 0.5),
+                         0 0 60px rgba(0, 255, 255, 0.5);
+            position: relative;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes gradient-shift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        @keyframes glow-pulse {
+            0%, 100% {
+                filter: brightness(1) drop-shadow(0 0 20px rgba(255, 0, 255, 0.8));
+            }
+            50% {
+                filter: brightness(1.2) drop-shadow(0 0 40px rgba(0, 255, 255, 0.8));
+            }
+        }
+
+        /* 故障特效 */
+        .glitch {
+            position: relative;
+        }
+
+        .glitch::before,
+        .glitch::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: inherit;
+        }
+
+        .glitch::before {
+            left: 2px;
+            text-shadow: -2px 0 #ff00ff;
+            clip: rect(24px, 550px, 90px, 0);
+            animation: glitch-anim 3s infinite linear alternate-reverse;
+        }
+
+        .glitch::after {
+            left: -2px;
+            text-shadow: -2px 0 #00ffff;
+            clip: rect(85px, 550px, 140px, 0);
+            animation: glitch-anim 2s infinite linear alternate-reverse;
+        }
+
+        @keyframes glitch-anim {
+            0% { clip: rect(random(100) + px, 9999px, random(100) + px, 0); }
+            100% { clip: rect(random(100) + px, 9999px, random(100) + px, 0); }
+        }
+
+        /* 游戏卡片样式 */
+        .game-card {
+            background: rgba(10, 10, 30, 0.7);
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 1.5rem;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .game-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg,
+                rgba(255, 0, 255, 0.1) 0%,
+                rgba(0, 255, 255, 0.1) 100%);
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .game-card:hover {
+            transform: translateY(-15px) scale(1.05);
+            border-color: rgba(0, 255, 255, 0.5);
+            box-shadow:
+                0 0 30px rgba(0, 255, 255, 0.4),
+                0 0 60px rgba(255, 0, 255, 0.3),
+                0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .game-card:hover::before {
+            opacity: 1;
+        }
+
+        /* 游戏图标 */
+        .game-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            display: block;
+            text-align: center;
+            filter: drop-shadow(0 0 10px currentColor);
+            transition: transform 0.3s ease;
+        }
+
+        .game-card:hover .game-icon {
+            transform: scale(1.2) rotate(5deg);
+            animation: icon-bounce 0.6s ease;
+        }
+
+        @keyframes icon-bounce {
+            0%, 100% { transform: scale(1.2) rotate(5deg); }
+            50% { transform: scale(1.3) rotate(-5deg); }
+        }
+
+        /* 游戏标题 */
+        .game-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #fff;
+            text-align: center;
+            margin-bottom: 0.5rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 游戏类别标签 */
+        .game-category {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            font-size: 0.75rem;
+            color: white;
+            font-weight: 500;
+            margin-top: 0.5rem;
+        }
+
+        /* 容器样式 */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* 头部样式 */
+        header {
+            text-align: center;
+            padding: 4rem 2rem 2rem;
+            position: relative;
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.8);
+            font-size: clamp(1rem, 3vw, 1.5rem);
+            font-weight: 300;
+            letter-spacing: 0.1em;
+            margin-bottom: 2rem;
+        }
+
+        /* 网格布局 */
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 2rem;
+            padding: 2rem 0;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .games-grid {
+                grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+                gap: 1.5rem;
+            }
+
+            .game-card {
+                padding: 1rem;
+            }
+
+            .container {
+                padding: 1rem;
+            }
+
+            header {
+                padding: 2rem 1rem 1rem;
+            }
+        }
+
+        /* 滚动条美化 */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(10, 10, 30, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #ff00ff, #00ffff);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, #00ffff, #ff00ff);
+        }
+
+        /* 加载动画 */
+        .loader {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+
+        .loader.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .loader-spinner {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-top-color: #00ffff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <!-- Vanta背景 -->
+    <div id="vanta-bg"></div>
+
+    <!-- 加载动画 -->
+    <div class="loader" id="loader">
+        <div class="loader-spinner"></div>
+    </div>
+
+    <!-- 主内容 -->
+    <header>
+        <h1 class="neon-title glitch" data-text="🎮 Tina游戏平台">🎮 Tina游戏平台</h1>
+        <p class="subtitle">30+ 经典游戏 · 即点即玩 · 沉浸体验</p>
+    </header>
+
+    <div class="container">
+        <div class="games-grid" id="games-container">
+            <!-- 游戏卡片将通过JavaScript动态生成 -->
+        </div>
+    </div>
+
+    <script>
+        // 游戏数据
+        const games = [
+            { name: '糖果粉碎', folder: '01-Candy-Crush-Game', icon: '🍬', category: '益智' },
+            { name: '射箭游戏', folder: '02-Archery-Game', icon: '🏹', category: '运动' },
+            { name: '速度打字', folder: '03-Speed-Typing-Game', icon: '⌨️', category: '技能' },
+            { name: '打砖块', folder: '04-Breakout-Game', icon: '🧱', category: '经典' },
+            { name: '扫雷', folder: '05-Minesweeper-Game', icon: '💣', category: '益智' },
+            { name: '叠塔方块', folder: '06-Tower-Blocks', icon: '🏗️', category: '技巧' },
+            { name: '乒乓球', folder: '07-Ping-Pong-Game', icon: '🏓', category: '运动' },
+            { name: '俄罗斯方块', folder: '08-Tetris-Game', icon: '🎮', category: '经典' },
+            { name: '倾斜迷宫', folder: '09-Tilting-Maze-Game', icon: '🌀', category: '技巧' },
+            { name: '记忆卡片', folder: '10-Memory-Card-Game', icon: '🃏', category: '益智' },
+            { name: '石头剪刀布', folder: '11-Rock-Paper-Scissors', icon: '✊', category: '休闲' },
+            { name: '猜数字', folder: '12-Type-Number-Guessing-Game', icon: '🔢', category: '休闲' },
+            { name: '井字棋', folder: '13-Tic-Tac-Toe', icon: '❌', category: '策略' },
+            { name: '贪吃蛇', folder: '14-Snake-Game', icon: '🐍', category: '经典' },
+            { name: '四子棋', folder: '15-Connect-Four-Game', icon: '🔴', category: '策略' },
+            { name: '捕虫游戏', folder: '16-Insect-Catch-Game', icon: '🦋', category: '动作' },
+            { name: '打字游戏', folder: '17-Typing-Game', icon: '💻', category: '技能' },
+            { name: '猜单词', folder: '18-Hangman-Game', icon: '📝', category: '益智' },
+            { name: 'Flappy Bird', folder: '19-Flappy-Bird-Game', icon: '🐦', category: '动作' },
+            { name: '过马路', folder: '20-Crossy-Road-Game', icon: '🐔', category: '动作' },
+            { name: '2048', folder: '21-2048-Game', icon: '🎯', category: '益智' },
+            { name: '掷骰子', folder: '22-Dice-Roll-Simulator', icon: '🎲', category: '休闲' },
+            { name: '形状点击', folder: '23-Shape-Clicker-Game', icon: '🔷', category: '休闲' },
+            { name: '打字挑战', folder: '24-Typing-Game', icon: '⚡', category: '技能' },
+            { name: '语音猜数字', folder: '25-Speak-Number-Guessing-Game', icon: '🎤', category: '创新' },
+            { name: '水果忍者', folder: '26-Fruit-Slicer-Game', icon: '🍉', category: '动作' },
+            { name: '知识问答', folder: '27-Quiz-Game', icon: '🧠', category: '益智' },
+            { name: '表情捕手', folder: '28-Emoji-Catcher-Game', icon: '😊', category: '休闲' },
+            { name: '打地鼠', folder: '29-Whack-A-Mole-Game', icon: '🔨', category: '动作' },
+            { name: 'Simon Says', folder: '30-Simon-Says-Game', icon: '🎵', category: '记忆' }
+        ];
+
+        // 类别颜色映射
+        const categoryColors = {
+            '益智': 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+            '运动': 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+            '技能': 'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
+            '经典': 'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
+            '技巧': 'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
+            '休闲': 'linear-gradient(135deg, #30cfd0 0%, #330867 100%)',
+            '策略': 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
+            '动作': 'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)',
+            '创新': 'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)',
+            '记忆': 'linear-gradient(135deg, #ff6e7f 0%, #bfe9ff 100%)'
+        };
+
+        // 生成游戏卡片
+        function generateGameCards() {
+            const container = document.getElementById('games-container');
+
+            games.forEach(game => {
+                const card = document.createElement('div');
+                card.className = 'game-card';
+                card.onclick = () => openGame(game.folder);
+
+                card.innerHTML = `
+                    <span class="game-icon">${game.icon}</span>
+                    <h3 class="game-title">${game.name}</h3>
+                    <span class="game-category" style="background: ${categoryColors[game.category]}">${game.category}</span>
+                `;
+
+                container.appendChild(card);
+            });
+        }
+
+        // 打开游戏
+        function openGame(folder) {
+            window.location.href = `games/${folder}/index.html`;
+        }
+
+        // 初始化Vanta背景
+        function initVanta() {
+            VANTA.BIRDS({
+                el: "#vanta-bg",
+                mouseControls: true,
+                touchControls: true,
+                gyroControls: false,
+                minHeight: 200.00,
+                minWidth: 200.00,
+                scale: 1.00,
+                scaleMobile: 1.00,
+                backgroundColor: 0x0a0a1e,
+                color1: 0xff00ff,
+                color2: 0x00ffff,
+                colorMode: "lerp",
+                birdSize: 1.5,
+                wingSpan: 25.00,
+                speedLimit: 5.00,
+                separation: 50.00,
+                alignment: 50.00,
+                cohesion: 30.00,
+                quantity: 3.00
+            });
+        }
+
+        // 页面加载完成
+        window.addEventListener('load', () => {
+            // 隐藏加载动画
+            setTimeout(() => {
+                document.getElementById('loader').classList.add('hidden');
+            }, 500);
+
+            // 初始化Vanta背景
+            initVanta();
+
+            // 生成游戏卡片
+            generateGameCards();
+        });
+
+        // 响应式调整
+        window.addEventListener('resize', () => {
+            // Vanta会自动调整
+        });
+    </script>
+</body>
+</html>
